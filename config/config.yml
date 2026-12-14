@@ -1,0 +1,33 @@
+# Configs for compute_wind_drift_correction_composite.py
+compute_correction:
+  inputs:
+    ground_levels_filename: "suomi_korkeusalueet_luvuilla.tif"
+    smartmet_netcdf_filename: "smartmets/combined_data.nc"
+    height_composite_filename: "height_composite_finradfast_georeferenced.tif"
+    reference_filename: "/arch/radar/storage/2025/11/08/fmi/radar/iris/GeoTIFF/202511080015_SUOMI250_FIN.tif"
+  outputs:
+    output_folder: 'correction_maps_composite/'
+  target_crs: 'EPSG:4326'
+  lead_time_hours: 3
+
+# Configs for correct_radar_composite.py
+correct_composite:
+  inputs:
+    compute_correction_output_folder: '/home/users/myllykos/mepsi/MEPS_advection_based_adjustment_of_radar_measurements/correction_maps_composite'
+    non_corrected_radar_filepath: '/arch/radar/storage/{year}/{month:02d}/{day:02d}/fmi/radar/iris/GeoTIFF/{year}{month:02d}{day:02d}{hour:02d}{minute:02d}_SUOMI250_FIN.tif'
+  outputs:
+    corrected_composite_folder: 'corrected_composite/'
+    failing_correction_log_filename: 'korjaus_failaa_composite'
+    failing_mapping_log_filename: 'mappays_failaa_composite_alkaen'
+  lead_time_hours: 3
+
+# Configs for download_current_and_remove_oldest.py and
+# combine_the_latest_smartmet_files.py
+smartmets:
+  latest: 'smartmets/latest_smartmet.grib'
+  second_latest: 'smartmets/second_latest_smartmet.grib'
+  oldest: 'smartmets/oldest_smartmet.grib'
+  output_netcdf: 'smartmets/combined_data.nc'
+  temp: 'smartmets/latest_temp_smartmet.grib'
+
+  
