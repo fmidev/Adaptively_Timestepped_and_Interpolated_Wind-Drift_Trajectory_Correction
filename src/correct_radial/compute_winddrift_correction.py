@@ -11,14 +11,16 @@ import datetime
 import argparse
 
 class winddrift_adjustment():
-    def __init__(self,antenna_lat,antenna_lon,antenna_height):
-        ground_level_dataset = xr.open_dataset("suomi_korkeusalueet_luvuilla.tif", decode_coords="all").isel(band=0).to_dataarray()
+    def __init__(self,antenna_lat,antenna_lon,antenna_height, config):
+        config = config['compute_correction']
+        self.config = config
+        ground_level_dataset = xr.open_dataset(config['inputs']['ground_levels_filename'], decode_coords="all").isel(band=0).to_dataarray()
         #X,Y = np.meshgrid(,ground_level_dataset.y)
         self.ground_lons = ground_level_dataset.x.values
         self.ground_lats = ground_level_dataset.y.values
         #self.ground_level_cKDTree = cKDTree(np.vstack([Y.ravel(), X.ravel()]).T)
         self.ground_level_dataset = ground_level_dataset.values[0]
-        self.weather = xr.open_dataset("smartmets/combined_data.nc", engine="netcdf4").to_dataarray()
+        self.weather = xr.open_dataset(config['inputs']['smartmet_netcdf_filename'], engine="netcdf4").to_dataarray()
         self.u_wind = self.weather.sel(variable='u').data
         self.v_wind = self.weather.sel(variable='v').data
         self.height_to_level = {7573.1:18,7156.3:19,6757.3:20,6375.0: 21,6008.5: 22,5657.1: 23,5320.3: 24, 4997.4: 25, 4688.0: 26, 4391.7: 27, 4108.1: 28, 3836.9: 29, 3577.8: 30, 3330.4: 31, 3094.5: 32, 2870.0: 33, 2656.5: 34, 2454.1: 35, 2262.5: 36, 2081.5: 37, 1911.2: 38, 1751.4: 39, 1602.1: 40, 1463.1: 41, 1334.4: 42, 1215.0: 43, 1104.4: 44, 1001.8: 45, 906.8: 46, 819.0: 47, 737.8: 48, 662.9: 49, 593.8: 50, 530.1: 51, 471.5: 52, 417.6: 53, 368.1: 54, 322.6: 55, 280.7: 56, 242.2: 57, 206.6: 58, 173.7: 59, 143.1: 60, 114.5: 61, 87.5: 62, 61.7: 63, 36.8: 64, 12.2: 65}
@@ -217,8 +219,8 @@ class winddrift_adjustment():
         # Tässä lisätään timestep, jotta saadaan hetki jolloin alin kulma leikkaa.
         return (lat,lon,el_h,t+timestep)
 
-    def get_adjusted_dbz(self, starttime_str, reference_filename = "/arch/radar/HDF5/2022/07/07/radar/polar/fiuta/202207070000_radar.polar.fiuta.h5"
-        ):
+    def get_adjusted_dbz(self, starttime_str):
+        reference_filename = self.config['inputs']['reference_filename']#"/arch/radar/HDF5/2022/07/07/radar/polar/fiuta/202207070000_radar.polar.fiuta.h5"
         pvol = xd.io.open_odim_datatree(reference_filename)
 
         ds1 = pvol["sweep_0"].ds.wrl.georef.georeference(
@@ -231,7 +233,7 @@ class winddrift_adjustment():
         radar_lons = ds1.to_dataarray().x.values[::step_azi,::-step_r]
         
         start_time = datetime.datetime.strptime(starttime_str, "%Y%m%d%H%M")
-        end_time = start_time+ datetime.timedelta(hours=3)
+        end_time = start_time+ datetime.timedelta(hours=self.config['lead_time_hours'])
         current_time = start_time
         while current_time <= end_time:
 
@@ -297,11 +299,11 @@ class winddrift_adjustment():
             final_el_h = interp_el_h(points_in_which_to_interpolate).reshape((500,360)).T
 
             cur_str = datetime.datetime.strftime(current_time, "%Y%m%d%H%M")
-            np.save('correction_maps/'+cur_str+'_lon', final_lon)
-            np.save('correction_maps/'+cur_str+'_lat', final_lat)
-            np.save('correction_maps/'+cur_str+'_time', final_time)
-            np.save('correction_maps/'+cur_str+'_el', final_el_h)
-
+            np.savez_compressed(self.config['outputs']['output_folder']+cur_str+'_lon', final_lon)
+            np.savez_compressed(self.config['outputs']['output_folder']+cur_str+'_lat', final_lat)
+            np.savez_compressed(self.config['outputs']['output_folder']+cur_str+'_time', final_time)
+            np.savez_compressed(self.config['outputs']['output_folder']+cur_str+'_el', final_el_h)
+                
             current_time += datetime.timedelta(minutes=5)
         
 if __name__ == '__main__':
@@ -309,9 +311,15 @@ if __name__ == '__main__':
         description="Compute compute wind-drift correction given a MEPS run and timestamps"
     )
     parser.add_argument("starttime", help="start time (YYYYmmddHHMM)")
+    parser.add_argument("config", help="Path to the configuration profile to use (config.yml)")
+    
     args = parser.parse_args()
     starttime = args.starttime
-    
-    winddrift = winddrift_adjustment(64.7749301232398,26.3188800774515,118)
+
+
+    config_path = args.config
+    with open(config_path, "r") as f:
+        config = yaml.safe_load(f)
+    winddrift = winddrift_adjustment(64.7749301232398,26.3188800774515,118, config)
 
     data = winddrift.get_adjusted_dbz(starttime)

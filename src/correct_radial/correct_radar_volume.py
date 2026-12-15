@@ -8,15 +8,16 @@ from scipy.spatial import cKDTree
 from joblib import Parallel, delayed, parallel_backend
 
 
-def correct_radar_volumes(starttime_str, field ='DBZH'):
+def correct_radar_volumes(starttime_str, config):
+    field ='DBZH'
     moments = {}
     datet_orig = datetime.datetime.strptime(starttime_str, "%Y%m%d%H%M")
     datet = datet_orig
-    first_times = np.load("correction_maps/"+starttime_str+"_time.npy")
+    first_times = np.load(config['inputs']['compute_correction_output_folder']+"/"+starttime_str+"_time.npz")['arr_0']
     
     for t_i in range(int(first_times[~np.isnan(first_times)].max())+1):
         timestamp = datetime.datetime.strftime(datet,"%Y%m%d%H%M")
-        filename = "/arch/radar/HDF5/"+str(datet.year)+"/"+str(datet.month).zfill(2)+"/"+str(datet.day).zfill(2)+"/radar/polar/fiuta/"+timestamp+"_radar.polar.fiuta.h5"
+        filename = config['inputs']['non_corrected_radar_filepath'].format(year=datet.year,month=datet.month,day=datet.day,hour =datet.hour, minute = datet.minute)
         
         pvol = xd.io.open_odim_datatree(filename)
         if t_i == 0:
@@ -45,9 +46,11 @@ def correct_radar_volumes(starttime_str, field ='DBZH'):
     while current_time <= end_time:
         curtime_str = current_time.strftime("%Y%m%d%H%M")
         print("Now correcting:",curtime_str) 
-        final_lat = np.load("correction_maps/"+curtime_str+"_lat.npy")
-        final_lon = np.load("correction_maps/"+curtime_str+"_lon.npy")
-        final_times = np.load("correction_maps/"+curtime_str+"_time.npy")
+
+        final_lat = np.load(config['inputs']['compute_correction_output_folder']+"/"+curtime_str+"_lat.npz")['arr_0']
+        final_lon = np.load(config['inputs']['compute_correction_output_folder']+"/"+curtime_str+"_lon.npz")['arr_0']
+        final_times = np.load(config['inputs']['compute_correction_output_folder']+"/"+curtime_str+"_time.npz")['arr_0']
+
 
         last_in_past = int(final_times[~np.isnan(final_times)].max())
         datet = current_time
@@ -56,8 +59,7 @@ def correct_radar_volumes(starttime_str, field ='DBZH'):
             if not datet in moments.keys():
                 timestamp = datetime.datetime.strftime(datet,"%Y%m%d%H%M")
                 print(timestamp, flush=True)
-                filename = f"/arch/radar/HDF5/"+str(datet.year)+"/"+str(datet.month).zfill(2)+"/"+str(datet.day).zfill(2)+"/radar/polar/fiuta/"+timestamp+"_radar.polar.fiuta.h5"
-                
+                filename = config['inputs']['non_corrected_radar_filepath'].format(year=datet.year,month=datet.month,day=datet.day,hour =datet.hour, minute = datet.minute)
                 pvol = xd.io.open_odim_datatree(filename)
                 
                 moments[datet] = pvol["sweep_0"].ds.wrl.georef.georeference(
@@ -100,7 +102,8 @@ def correct_radar_volumes(starttime_str, field ='DBZH'):
         year = current_time.year
         month = current_time.month
         day = current_time.day
-        dir_path = os.path.join('corrected_field_'+field+'/', str(year), str(month).zfill(2), str(day).zfill(2))
+        dir_path = os.path.join(config['outputs']['corrected_volume_folder'], str(year), str(month).zfill(2), str(day).zfill(2))
+            
         os.makedirs(dir_path, exist_ok=True)
         file_path = os.path.join(dir_path, curtime_str+'.h5')
 
@@ -111,15 +114,23 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(
         description="Compute ODIM h5 files using the wind-drift trajectory correction mappings created in compute_winddrift_correction.py"
     )
-    parser.add_argument("starttime", help="start time (YYYYmmddHHMM)")
-    #parser.add_argument("config", help="configuration profile to use")
+    parser.add_argument("starttime", help="Start time (YYYYmmddHHMM)")
+    parser.add_argument("config", help="Path to the configuration profile to use (config.yml)")
+    
     args = parser.parse_args()
     starttime = args.starttime
 
-    correct_radar_volumes(starttime)
 
+    config_path = args.config
+    with open(config_path, "r") as f:
+        config = yaml.safe_load(f)
+    
+    config = config['correct_volume']
+    correct_radar_volumes(starttime, config)
+
+    """
     # Define the path to the directory containing the files
-    directory_path = '/home/users/myllykos/mepsi/MEPS_advection_based_adjustment_of_radar_measurements/correction_maps/'  # Change this to your actual directory path
+    directory_path = config['inputs']['compute_correction_output_folder']
 
     # Loop through each file in the directory
     for file in os.listdir(directory_path):
@@ -133,3 +144,4 @@ if __name__ == '__main__':
                 print(f"Deleted: {file_path}")
             except Exception as e:
                 print(f"Error deleting file {file_path}: {e}")
+    """

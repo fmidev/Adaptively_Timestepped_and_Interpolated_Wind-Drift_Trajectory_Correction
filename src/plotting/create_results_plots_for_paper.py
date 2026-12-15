@@ -506,10 +506,11 @@ def iterate_files(filepath):
     results_overall = {}
     for key in list(locations.keys()):
         print("Opening",key, names[key],"at", locations[key])
-        filepath_corr = os.path.join("/mnt/athras/corrected_at_aws",key)
-        filepath_orig = os.path.join("/mnt/athras/uncorrected_at_aws",key)
-        filepath_corr_HCLASS = os.path.join("/mnt/athras/corrected_HCLASS_at_aws",key)
-        filepath_orig_HCLASS = os.path.join("/mnt/athras/uncorrected_HCLASS_at_aws",key)
+        
+        filepath_corr = os.path.join("/home/users/myllykos/Adaptively_Timestepped_and_Interpolated_Wind-Drift_Trajectory_Correction/data/radar_timeseries/corrected_at_aws",key)
+        filepath_orig = os.path.join("/home/users/myllykos/Adaptively_Timestepped_and_Interpolated_Wind-Drift_Trajectory_Correction/data/radar_timeseries/uncorrected_at_aws",key)
+        filepath_corr_HCLASS = os.path.join("/home/users/myllykos/Adaptively_Timestepped_and_Interpolated_Wind-Drift_Trajectory_Correction/data/radar_timeseries/corrected_HCLASS_at_aws",key)
+        filepath_orig_HCLASS = os.path.join("/home/users/myllykos/Adaptively_Timestepped_and_Interpolated_Wind-Drift_Trajectory_Correction/data/radar_timeseries/uncorrected_HCLASS_at_aws",key)
         ds = open_and_preprocess_automatic_weather_station_dataset(os.path.join(filepath,key+".csv"))
         corr_radar_timeseries = open_and_preprocess_radar_dataset(filepath_corr,filepath_corr_HCLASS,zs_a = 100,zs_b = 2)
         orig_radar_timeseries = open_and_preprocess_radar_dataset(filepath_orig,filepath_orig_HCLASS,zs_a = 100,zs_b = 2)
@@ -703,7 +704,8 @@ def create_whole_timeseries_describing_plots(results, key, filepath):
 
 
 if __name__ == '__main__':
-    filepath="/home/myllykos/Documents/programming/MEPS_advection_based_adjustment_of_radar_measurements/10m_prec"
+    filepath="/home/users/myllykos/Adaptively_Timestepped_and_Interpolated_Wind-Drift_Trajectory_Correction/data/10m_prec"
+    
     results_overall = iterate_files(filepath)
     value_tuple_list = []
     for k,v in results_overall.items():
