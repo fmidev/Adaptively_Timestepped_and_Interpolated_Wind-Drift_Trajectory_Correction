@@ -4,7 +4,7 @@ Scripts for article Adaptively Timestepped and Interpolated NWP-based Wind-Drift
 ## Structure
 This repository contains scripts needed to compute the wind-drift trajectory correction. 
 
-config/ contains the config file.
+config/ contains the config file, which was used for computation at our own computing environment.
 
 plots/ contain the plots created from the dataset used in the paper with functions available in src/plotting/ 
 
