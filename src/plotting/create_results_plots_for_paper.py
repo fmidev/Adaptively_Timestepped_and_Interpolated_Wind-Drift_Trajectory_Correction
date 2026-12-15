@@ -9,6 +9,8 @@ import cartopy.feature as cfeature
 import matplotlib.patches as mpatches
 
 radar_location= (64.7749301232398,26.3188800774515)
+
+# Commented locations lack a rain gauge for the period
 locations = {
     "101851": (65.8689270,24.1793594),
     "101705": (63.7358894,25.7057304),
@@ -95,6 +97,7 @@ def open_and_preprocess_automatic_weather_station_dataset(filepath):
     aws_ds = aws_ds[start_date_total:end_date_total]
 
     aws_ds['Lumensyvyys [cm]'] = aws_ds["SND_PT1M_INSTANT"]
+    # Divide by 6 to get accumulation in 10 minutes from average intensity mm/h during 10 min.
     aws_ds['Sademäärä [mm]'] = aws_ds["PRI_PT10M_AVG"]/6
     aws_ds['Sateen intensiteetti'] = aws_ds["PRI_PT10M_AVG"] # On precipitation intensity ja 10m ka joten, jotta saadaan sademäärä jaat 6:lla
     aws_ds['celsius'] = aws_ds["TA_PT1M_AVG"]
@@ -102,9 +105,6 @@ def open_and_preprocess_automatic_weather_station_dataset(filepath):
 
 def divide_aws_timeseries_at_given_location(dataset):
     dataset.index = pd.to_datetime(dataset.index)
-    
-    # 1. Create a continuous 10-min range and reindex
-    # This fills gaps with NaN, ensuring shift(6) is always 60 mins
     full_range = pd.date_range(start=dataset.index.min(), end=dataset.index.max(), freq='10min')
     dataset = dataset.reindex(full_range)
 
@@ -117,17 +117,11 @@ def divide_aws_timeseries_at_given_location(dataset):
     # We use a negative shift to look "into the future"
     rain_future_hour = has_rain.rolling(window=6, min_periods=1).max().shift(-6).fillna(0).astype(bool)
     
-    # An event row is valid if:
-    #df[(]
-    # (Snow weather) AND (Raining NOW OR Rained in last hour OR will rain in next hour)
     in_event = (has_rain | rain_past_hour | rain_future_hour)
-
     event_mask = in_event
     
-    # 5. Group contiguous blocks of the mask
     dataset['Group'] = (event_mask != event_mask.shift()).cumsum()
     
-    # 6. Filter for groups that actually meet your event criteria
     grouped = dataset[event_mask].groupby('Group')
     
     filtered_groups = []
@@ -135,8 +129,6 @@ def divide_aws_timeseries_at_given_location(dataset):
         # Final checks: must have at least 1mm total rain
         if len(group) < 1:
             continue
-        #if (group['celsius']> 0).any():
-        #    continue
         if group['Sademäärä [mm]'].sum() >= 1:
             filtered_groups.append((name, group))
             
@@ -701,9 +693,7 @@ def create_whole_timeseries_describing_plots(results, key, filepath):
     plt.savefig(filepath + "_KGE_benefit", dpi=300, bbox_inches='tight')
     plt.close()
 
-
-
-if __name__ == '__main__':
+def main():
     filepath="/home/users/myllykos/Adaptively_Timestepped_and_Interpolated_Wind-Drift_Trajectory_Correction/data/10m_prec"
     
     results_overall = iterate_files(filepath)
@@ -1079,5 +1069,6 @@ if __name__ == '__main__':
         lat, lon = locations[k]
         print(a,names[k].replace("_", " "), v["total_aws_overall"], v["corr_non_filled_overall"], v["orig_non_filled_overall"], v["total_timeslots_overall"])
         a += 1
-    print("moi")
-        
+    
+if __name__ == '__main__':
+    main()
