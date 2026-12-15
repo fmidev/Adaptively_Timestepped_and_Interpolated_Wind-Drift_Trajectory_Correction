@@ -27,7 +27,7 @@ def combine_grib_files(latest, old):
     
     return combined_ds
 
-with open("config.yml", "r") as f:
+with open("/home/users/myllykos/Adaptively_Timestepped_and_Interpolated_Wind-Drift_Trajectory_Correction/config/config.yml", "r") as f:
     config = yaml.safe_load(f)
 config = config['smarmets']
 ds1 = xr.open_dataset(config['latest'], engine='cfgrib')
