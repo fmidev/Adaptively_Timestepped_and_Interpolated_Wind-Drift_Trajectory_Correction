@@ -1,9 +1,6 @@
 # Adaptively_Timestepped_and_Interpolated_Wind-Drift_Trajectory_Correction
 Scripts for article Adaptively Timestepped and Interpolated NWP-based Wind-Drift Trajectory Correction of Weather Radar Measured Snowfall from Heikki Myllykoski and Seppo Pulkkinen
 
-## Structure
-This repository contains scripts needed to compute the wind-drift trajectory correction. 
-
 config/ contains the config file, which was used for computation at our own computing environment.
 
 plots/ contain the plots created from the dataset used in the paper with functions available in src/plotting/ 
@@ -16,6 +13,7 @@ In src/collect_data there are scripts used to collect and partially preprocess s
 
 environment.yml provides the conda environment and compute_correction_collect_and_combine_smartmet.sh then provides the script that was run through crontab to generate the corrected radar images. 
 
+The datasets needed for these scripts are available at https://doi.org/10.57707/fmi-b2share.f2n57-s8p96
 
 
 
